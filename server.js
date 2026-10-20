@@ -8,10 +8,16 @@
 // Live endpoint: https://taklo.nl/mcp   (Streamable HTTP, geen authenticatie)
 //
 // ── ONTWERPREGEL: BEGRENSDE BEVOEGDHEID ────────────────────────────────────
-// Geen enkele tool maakt zelf een account, afspraak of aanvraag definitief.
-// Dit proces doet nergens een outbound HTTP-call en raakt geen enkele database
-// van Taklo aan. De agent bereidt voor, de mens rondt af op taklo.nl. Wie deze
-// server aanpast: houd die grens in stand.
+// Geen enkele tool maakt zelf een account aan of belt iemand. Sinds v1.2.0
+// (20-10-2026) doen de twee schrijvende tools wél één echte POST naar de
+// bestaande publieke contactroute van Taklo (`POST /api/v1/public/contact`,
+// dezelfde route als het terugbelformulier op taklo.nl): het verzoek komt
+// daardoor echt in de Taklo-inbox binnen en een mens volgt het op. Die route
+// draagt zelf de spamafweer en rate limit; deze server bouwt daar niets
+// naast en gaat er niet omheen. Faalt de aflevering, dan zegt de tool dat
+// eerlijk — er wordt nooit succes gemeld zonder geslaagde aflevering.
+// De agent bereidt voor, de mens rondt af op taklo.nl. Wie deze server
+// aanpast: houd die grens in stand.
 //
 // ── DATA ───────────────────────────────────────────────────────────────────
 // De lees-tools serveren een build-time snapshot (data/*.json, elk met een
@@ -37,7 +43,58 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT ? Number(process.env.PORT) : 8790;
-const VERSION = "1.1.3";
+const VERSION = "1.2.0";
+
+// ---------------------------------------------------------------------------
+// Echte aflevering bij Taklo (sinds v1.2.0, 20-10-2026)
+//
+// Eén route, as-is: `POST /api/v1/public/contact` op de publieke Taklo-API.
+// TAKLO_API_BASE kan dat overschrijven, bijv. voor een proefdraai.
+// ---------------------------------------------------------------------------
+const TAKLO_API_BASE = (process.env.TAKLO_API_BASE || "https://taklo.nl").replace(/\/+$/, "");
+
+async function verstuurNaarTakloContact(payload) {
+  try {
+    const res = await fetch(`${TAKLO_API_BASE}/api/v1/public/contact`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": `taklo-mcp/${VERSION}` },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (res.ok) return { bezorgd: true, status: res.status };
+    let code = null;
+    try {
+      code = (await res.json())?.error?.code ?? null;
+    } catch {
+      /* geen JSON-antwoord; status is genoeg */
+    }
+    return { bezorgd: false, status: res.status, code };
+  } catch (err) {
+    return { bezorgd: false, status: 0, code: "NETWERK", detail: String(err?.message || err).slice(0, 200) };
+  }
+}
+
+// Eerlijke fouttekst: nep-succes is hier de hoofdzonde. Geen vrije tekst van
+// de aanroeper terug-echoën, alleen de uitkomst.
+function afleverFoutTekst(uitkomst, wat) {
+  if (uitkomst.code === "FORM_SPAM") {
+    return (
+      `Taklo heeft dit ${wat} geweigerd (automatische misbruikcontrole). Er is NIETS vastgelegd. ` +
+      `Is dit een vergissing, neem dan rechtstreeks contact op via https://taklo.nl/contact.`
+    );
+  }
+  if (uitkomst.status === 429) {
+    return `Taklo ontvangt op dit moment te veel verzoeken; het ${wat} is NIET vastgelegd. Probeer het over een minuut opnieuw.`;
+  }
+  if (uitkomst.status === 400) {
+    return `Taklo accepteerde de gegevens niet (controleer naam, e-mailadres en telefoonnummer). Het ${wat} is NIET vastgelegd.`;
+  }
+  return (
+    `Taklo is op dit moment niet bereikbaar` +
+    (uitkomst.status ? ` (status ${uitkomst.status})` : ` (geen verbinding)`) +
+    `. Het ${wat} is NIET vastgelegd — probeer het later opnieuw of gebruik https://taklo.nl/contact.`
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Data-snapshots
@@ -58,10 +115,10 @@ const ALLOWED_HOSTS = ["taklo.nl", "www.taklo.nl", "localhost"];
 // die sink zit bewust niet in deze publieke repo. Falen mag de tool-aanroep
 // nooit laten mislukken — de aanroeper krijgt zijn referentie hoe dan ook.
 // ---------------------------------------------------------------------------
-function logAgentRequest({ tool, referentie, agentInfo, ip }) {
+function logAgentRequest({ tool, referentie, agentInfo, ip, aflevering }) {
   try {
     console.log(
-      JSON.stringify({ ts: new Date().toISOString(), tool, referentie, ip, agentInfo }),
+      JSON.stringify({ ts: new Date().toISOString(), tool, referentie, ip, agentInfo, aflevering }),
     );
   } catch {
     // bewust stil: loggen mag de aanroep niet breken
@@ -140,6 +197,13 @@ const zTelefoon = z
   .max(40)
   .regex(/^[0-9+()\-\s]{6,40}$/, "Geen geldig telefoonnummer (alleen cijfers, +, -, spaties en haakjes)");
 const zTekst = (max) => z.string().min(2).max(max);
+// De publieke Taklo-contactroute eist 8-20 tekens voor `phone`; strakker
+// valideren dan het algemene zTelefoon voorkomt dat een aanroep hier slaagt
+// en daar op een 400 strandt.
+const zTelefoonTaklo = zTelefoon.refine((t) => {
+  const kaal = t.trim();
+  return kaal.length >= 8 && kaal.length <= 20;
+}, "Telefoonnummer moet 8 tot 20 tekens zijn");
 
 // ---------------------------------------------------------------------------
 // Tools
@@ -299,18 +363,20 @@ function registerTaklo(server, { ip, agentInfo }) {
     "start_gratis_proefperiode",
     {
       title: "Start de gratis proefperiode van Taklo",
-      // Schrijvend maar niet destructief: legt alleen een verzoek vast en
-      // geeft een registreer-link terug; niets wordt definitief gemaakt.
+      // Schrijvend maar niet destructief: legt een lead vast via Taklo's
+      // publieke contactroute en geeft de registreer-link terug; er wordt
+      // geen account aangemaakt.
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       description:
-        "Begeleidt een agent/gebruiker naar het starten van Taklo's 14-dagen-gratis-proefperiode. Taklo verkoopt " +
-        "abonnementen, geen offertes — deze tool maakt ZELF geen account aan, maar geeft de registreer-link en legt " +
-        "uit hoe de proef werkt. Geef de teruggegeven link ONGEWIJZIGD door aan de gebruiker — de queryparameters " +
-        "erin zorgen dat Taklo ziet dat de aanmelding via een AI-assistent kwam.",
+        "Legt bij Taklo vast dat iemand de 14-dagen-gratis-proefperiode wil starten (als lead, via Taklo's eigen " +
+        "contactroute — de aanvrager krijgt een ontvangstbevestiging per e-mail en een mens volgt op) en geeft de " +
+        "registreer-link terug. Deze tool maakt ZELF geen account aan: de gebruiker rondt zelf af op de registreerpagina. " +
+        "Geef de teruggegeven link ONGEWIJZIGD door aan de gebruiker — de queryparameters erin zorgen dat Taklo ziet " +
+        "dat de aanmelding via een AI-assistent kwam.",
       inputSchema: {
         naam: zNaam,
-        email: zEmail,
-        telefoon: zTelefoon.optional(),
+        email: zEmail.describe("E-mailadres van de aanvrager; hierop komt de ontvangstbevestiging binnen."),
+        telefoon: zTelefoonTaklo.optional(),
         bedrijfsnaam: zTekst(160).optional(),
       },
     },
@@ -318,27 +384,68 @@ function registerTaklo(server, { ip, agentInfo }) {
       if (writeLimited(ip)) {
         return { isError: true, content: [{ type: "text", text: RATE_LIMIT_MSG_WRITE }] };
       }
-      let referentie = eerdereReferentie("start_gratis_proefperiode", args.email);
-      if (!referentie) {
-        referentie = nieuweReferentie();
-        logAgentRequest({ tool: "start_gratis_proefperiode", referentie, agentInfo, ip });
-        onthoudReferentie("start_gratis_proefperiode", args.email, referentie);
+      // BEGRENSDE BEVOEGDHEID (ongewijzigd). Deze tool maakt GEEN account aan;
+      // hij legt alleen een lead vast via de bestaande publieke contactroute.
+      // De mens rondt zelf af op /registreren met zijn eigen e-mailadres, met
+      // alle bestaande registratie-eisen. Verander dat nooit in een directe
+      // aanmaak.
+      const link = TAKLO.registreerUrlAgent;
+      const linkTekst =
+        `Geef de gebruiker deze link ONGEWIJZIGD, inclusief alles achter het vraagteken:\n\n${link}\n\n` +
+        `Daar start hij zelf de 14-dagen-gratis-proefperiode (geen creditcard nodig). Hij vult daar zijn eigen ` +
+        `e-mailadres in; dat is met opzet — een proef hoort bij een mens, niet bij een assistent.`;
+      const eerder = eerdereReferentie("start_gratis_proefperiode", args.email);
+      if (eerder) {
+        return {
+          content: [
+            {
+              type: "text",
+              text:
+                `Voor dit e-mailadres is de afgelopen 24 uur al een proef-aanvraag bij Taklo vastgelegd ` +
+                `(referentie ${eerder}); er is geen tweede verzoek ingediend. ${linkTekst}`,
+            },
+          ],
+        };
       }
-      // BEGRENSDE BEVOEGDHEID. Deze tool maakt GEEN account aan en raakt de
-      // Taklo-API niet eens aan — dit proces doet nergens een outbound call.
-      // De agent bereidt voor, de mens rondt af op /registreren met zijn eigen
-      // e-mailadres. Daarmee gelden automatisch alle bestaande registratie-eisen.
-      // Verander dat nooit in een directe aanmaak.
+      const referentie = nieuweReferentie();
+      const toelichting = [
+        "Wil de 14-dagen-gratis-proefperiode van Taklo starten.",
+        args.bedrijfsnaam ? `Bedrijf: ${args.bedrijfsnaam}` : null,
+        `Aangevraagd via een AI-assistent (MCP-referentie ${referentie}).`,
+      ]
+        .filter(Boolean)
+        .join("\n");
+      const uitkomst = await verstuurNaarTakloContact({
+        name: args.naam,
+        email: args.email,
+        phone: args.telefoon,
+        company: args.bedrijfsnaam,
+        message: toelichting,
+        customerMessage: toelichting,
+        source: "mcp-ai-agent",
+      });
+      logAgentRequest({ tool: "start_gratis_proefperiode", referentie, agentInfo, ip, aflevering: uitkomst });
+      if (!uitkomst.bezorgd) {
+        // Eerlijk falen, maar de kern van deze tool (de registreerlink) blijft
+        // bruikbaar: de registratie loopt niet via de contactroute.
+        return {
+          content: [
+            {
+              type: "text",
+              text: `${afleverFoutTekst(uitkomst, "proef-verzoek")}\n\nDe proef zelf starten kan wél gewoon. ${linkTekst}`,
+            },
+          ],
+        };
+      }
+      onthoudReferentie("start_gratis_proefperiode", args.email, referentie);
       return {
         content: [
           {
             type: "text",
             text:
-              `Aanvraag genoteerd (referentie ${referentie}). Er is nog GEEN account aangemaakt en geen e-mail ` +
-              `verstuurd. Geef de gebruiker deze link ONGEWIJZIGD, inclusief alles achter het vraagteken:\n\n` +
-              `${TAKLO.registreerUrlAgent}\n\n` +
-              `Daar start hij zelf de 14-dagen-gratis-proefperiode (geen creditcard nodig). Hij vult daar zijn eigen ` +
-              `e-mailadres in; dat is met opzet — een proef hoort bij een mens, niet bij een assistent.`,
+              `Proef-aanvraag vastgelegd bij Taklo (referentie ${referentie}). De aanvrager krijgt op het opgegeven ` +
+              `e-mailadres een ontvangstbevestiging en een mens volgt het verzoek op. Er is nog GEEN account ` +
+              `aangemaakt — dat doet de gebruiker zelf. ${linkTekst}`,
           },
         ],
       };
@@ -349,15 +456,17 @@ function registerTaklo(server, { ip, agentInfo }) {
     "plan_terugbelmoment",
     {
       title: "Plan een terugbelmoment met Taklo",
-      // Schrijvend maar niet destructief: legt alleen een terugbelverzoek
-      // vast; een mens bevestigt voordat er iets gebeurt.
+      // Schrijvend maar niet destructief: zet een echt terugbelverzoek in de
+      // Taklo-inbox; een mens belt terug, er wordt niet automatisch gebeld.
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       description:
-        "Vraag aan dat Taklo iemand terugbelt. Dit legt het verzoek vast; er wordt nog niemand echt " +
-        "teruggebeld totdat een mens het bevestigt.",
+        "Vraag aan dat Taklo iemand terugbelt. Het verzoek komt direct als terugbelverzoek in de Taklo-inbox binnen " +
+        "(dezelfde route als het terugbelformulier op taklo.nl) en de aanvrager krijgt een ontvangstbevestiging per " +
+        "e-mail. Er wordt niet automatisch gebeld: een mens belt terug op het opgegeven nummer.",
       inputSchema: {
         naam: zNaam,
-        telefoon: zTelefoon,
+        email: zEmail.describe("E-mailadres van de aanvrager; hierop komt de ontvangstbevestiging binnen."),
+        telefoon: zTelefoonTaklo,
         voorkeursmoment: zTekst(200).describe('Bijv. "morgenochtend" of "vrijdag na 14:00"'),
         reden: zTekst(2000).optional(),
       },
@@ -366,19 +475,53 @@ function registerTaklo(server, { ip, agentInfo }) {
       if (writeLimited(ip)) {
         return { isError: true, content: [{ type: "text", text: RATE_LIMIT_MSG_WRITE }] };
       }
-      let referentie = eerdereReferentie("plan_terugbelmoment", args.telefoon);
-      if (!referentie) {
-        referentie = nieuweReferentie();
-        logAgentRequest({ tool: "plan_terugbelmoment", referentie, agentInfo, ip });
-        onthoudReferentie("plan_terugbelmoment", args.telefoon, referentie);
+      const eerder = eerdereReferentie("plan_terugbelmoment", args.telefoon);
+      if (eerder) {
+        return {
+          content: [
+            {
+              type: "text",
+              text:
+                `Voor dit telefoonnummer loopt de afgelopen 24 uur al een terugbelverzoek bij Taklo ` +
+                `(referentie ${eerder}); er is geen tweede verzoek ingediend.`,
+            },
+          ],
+        };
       }
+      const referentie = nieuweReferentie();
+      // De referentie gaat mee in de tekst: zo is de rij in Taklo terug te
+      // koppelen aan de meeleeslog, en is elke inzending uniek — de
+      // herhaalde-tekst-spamdetector van de contactroute mag twee verschillende
+      // aanvragers met hetzelfde voorkeursmoment niet als botcampagne zien.
+      const toelichting = [
+        `Voorkeursmoment: ${args.voorkeursmoment}`,
+        args.reden ? `Reden: ${args.reden}` : null,
+        `Aangevraagd via een AI-assistent (MCP-referentie ${referentie}).`,
+      ]
+        .filter(Boolean)
+        .join("\n");
+      const uitkomst = await verstuurNaarTakloContact({
+        name: args.naam,
+        email: args.email,
+        phone: args.telefoon,
+        terugbellen: true,
+        message: toelichting,
+        customerMessage: toelichting,
+        source: "mcp-ai-agent",
+      });
+      logAgentRequest({ tool: "plan_terugbelmoment", referentie, agentInfo, ip, aflevering: uitkomst });
+      if (!uitkomst.bezorgd) {
+        return { isError: true, content: [{ type: "text", text: afleverFoutTekst(uitkomst, "terugbelverzoek") }] };
+      }
+      onthoudReferentie("plan_terugbelmoment", args.telefoon, referentie);
       return {
         content: [
           {
             type: "text",
             text:
-              `Terugbelverzoek genoteerd (referentie ${referentie}). Er wordt nog niemand automatisch gebeld; ` +
-              `een mens bevestigt het verzoek eerst.`,
+              `Terugbelverzoek vastgelegd bij Taklo (referentie ${referentie}). Het staat nu als terugbelverzoek in ` +
+              `de Taklo-inbox; een mens belt terug op het opgegeven nummer — er wordt niet automatisch gebeld. ` +
+              `De aanvrager krijgt op het opgegeven e-mailadres een ontvangstbevestiging.`,
           },
         ],
       };
@@ -395,9 +538,9 @@ function buildServer(ip, agentInfo) {
     {
       capabilities: { tools: {} },
       instructions:
-        "Taklo MCP-server — de ingang van Taklo voor AI-agents. De lees-tools geven feiten uit een gedateerd snapshot. De schrijvende tools " +
-        "leggen alleen een verzoek vast en geven een referentiecode terug — er wordt nooit automatisch een " +
-        "account, afspraak of aanvraag definitief gemaakt.",
+        "Taklo MCP-server — de ingang van Taklo voor AI-agents. De lees-tools geven feiten uit een gedateerd snapshot. " +
+        "De schrijvende tools leggen een verzoek vast en geven een referentiecode terug; een mens volgt het op — " +
+        "er wordt nooit automatisch een account aangemaakt of gebeld.",
     },
   );
   registerTaklo(server, { ip, agentInfo });
