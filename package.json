@@ -1,6 +1,6 @@
 {
   "name": "taklo-mcp",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "type": "module",
   "description": "MCP-server van Taklo — de ingang van Taklo voor AI-agents: feiten, prijzen, boekhouding & koppelingen.",
   "license": "MIT",

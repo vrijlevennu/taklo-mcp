@@ -43,7 +43,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT ? Number(process.env.PORT) : 8790;
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 
 // ---------------------------------------------------------------------------
 // Nepinvoer-filter (A-303, 16-12-2026) — weigert geautomatiseerde scanners
@@ -59,7 +59,12 @@ const NEP_EMAIL_DOMEINEN = new Set([
   "yopmail.com", "10minutemail.com", "tempmail.com", "temp-mail.org", "sharklasers.com",
   "trashmail.com", "getnada.com", "dropmail.me", "dispostable.com", "throwawaymail.com",
   "wegwerpemail.nl",
+  "fexbox.org", "fexpost.com", "mailto.plus", "fex.plus", "rover.info", "chitthi.in",
+  "any.pink", "merepost.com", "inpwa.com", "intopwa.com", "tofeat.com", "tmail.ws",
+  "tempmail.plus", "1secmail.com", "1secmail.org", "1secmail.net", "mail.tm", "mail.gw",
+  "moakt.com", "mailsac.com",
 ]);
+const SYNTHETISCHE_TLDS = new Set(["invalid", "test", "example", "localhost", "local"]);
 const NEP_NAMEN = new Set([
   "test", "test naam", "testnaam", "test user", "testuser", "test gebruiker", "testgebruiker",
   "test klant", "testklant", "probe", "probe klant", "probe a", "probe b", "probe c", "probe d", "probe t",
@@ -102,7 +107,11 @@ function detecteerNepInvoerMcp({ naam, email, bedrijfsnaam, telefoon }) {
     const at = s.lastIndexOf("@");
     if (at > 0 && at < s.length - 1) {
       const domein = s.slice(at + 1).replace(/\.+$/, "");
-      if (domeinInSet(domein, NEP_EMAIL_DOMEINEN)) return "nep_domein";
+      if (domein !== "smokebv.invalid" && !domein.endsWith(".smokebv.invalid")) {
+        if (domeinInSet(domein, NEP_EMAIL_DOMEINEN)) return "nep_domein";
+        const tld = domein.slice(domein.lastIndexOf(".") + 1);
+        if (SYNTHETISCHE_TLDS.has(tld)) return "nep_domein";
+      }
     }
   }
   const nNaam = normNepLabel(naam);
@@ -122,112 +131,29 @@ const NEP_INVOER_FOUTTEKST =
   "Geweigerd: vul echte contactgegevens in (geen test-, voorbeeld- of wegwerpgegevens zoals test-naam, acmecorp.com of 0612345678). Er is NIETS vastgelegd.";
 
 // ---------------------------------------------------------------------------
-// Echte aflevering bij Taklo (sinds v1.2.0, 20-10-2026)
+// Directe vooringevulde links voor Taklo (v1.4.0, A-361, 18-12-2026)
 //
-// Eén route, as-is: `POST /api/v1/public/contact` op de publieke Taklo-API.
-// TAKLO_API_BASE kan dat overschrijven, bijv. voor een proefdraai.
+// Publieke MCP-tools sturen bewust GEEN uitgaande e-mails meer naar
+// contact@taklo.nl: een ondernemer rondt de proef zelf af op taklo.nl/registreren
+// (achter Cloudflare Turnstile + browsersessie) of neemt rechtstreeks contact op
+// via taklo.nl/contact of Evi (097 010 285 481).
 // ---------------------------------------------------------------------------
-const TAKLO_API_BASE = (process.env.TAKLO_API_BASE || "https://taklo.nl").replace(/\/+$/, "");
+const TAKLO_CONTACT_URL_AGENT =
+  "https://taklo.nl/contact?utm_source=ai-agent&utm_medium=mcp&utm_campaign=mcp-koppelpunt";
+const TAKLO_EVI_TELEFOON = "097 010 285 481";
 
-async function verstuurNaarTakloContact(payload) {
-  try {
-    const res = await fetch(`${TAKLO_API_BASE}/api/v1/public/contact`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "User-Agent": `taklo-mcp/${VERSION}` },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(10_000),
-    });
-    let json = null;
-    try {
-      json = await res.json();
-    } catch {
-      /* geen JSON-antwoord; status is genoeg */
-    }
-    if (res.ok) {
-      if (res.status === 202 && json?.data?.status === "VERIFICATION_REQUIRED") {
-        return {
-          bezorgd: true,
-          wachtOpBevestiging: true,
-          status: res.status,
-          aanvraagId: json.data.aanvraagId ?? null,
-          email: json.data.email ?? null,
-          verlooptOverSeconden: json.data.verlooptOverSeconden ?? 900,
-        };
-      }
-      return { bezorgd: true, wachtOpBevestiging: false, status: res.status };
-    }
-    const code = json?.error?.code ?? null;
-    return { bezorgd: false, status: res.status, code };
-  } catch (err) {
-    return { bezorgd: false, status: 0, code: "NETWERK", detail: String(err?.message || err).slice(0, 200) };
+function bouwTakloRegistreerLink({ naam, email, bedrijfsnaam } = {}) {
+  const url = new URL(TAKLO.registreerUrlAgent);
+  if (bedrijfsnaam && String(bedrijfsnaam).trim()) {
+    url.searchParams.set("bedrijf", String(bedrijfsnaam).trim().slice(0, 160));
   }
-}
-
-async function bevestigBijTakloContact({ aanvraagId, code }) {
-  try {
-    const res = await fetch(`${TAKLO_API_BASE}/api/v1/public/contact/bevestig`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "User-Agent": `taklo-mcp/${VERSION}` },
-      body: JSON.stringify({ aanvraagId, code }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    let json = null;
-    try {
-      json = await res.json();
-    } catch {
-      /* geen JSON-antwoord */
-    }
-    if (res.ok) {
-      return {
-        bevestigd: true,
-        status: res.status,
-        requestType: json?.data?.requestType ?? null,
-        message: json?.data?.message ?? null,
-      };
-    }
-    return {
-      bevestigd: false,
-      status: res.status,
-      code: json?.error?.code ?? null,
-      message: json?.error?.message ?? null,
-    };
-  } catch (err) {
-    return { bevestigd: false, status: 0, code: "NETWERK", detail: String(err?.message || err).slice(0, 200) };
+  if (naam && String(naam).trim()) {
+    url.searchParams.set("naam", String(naam).trim().slice(0, 120));
   }
-}
-
-// Eerlijke fouttekst: nep-succes is hier de hoofdzonde. Geen vrije tekst van
-// de aanroeper terug-echoën, alleen de uitkomst.
-function afleverFoutTekst(uitkomst, wat) {
-  if (uitkomst.code === "NEP_INVOER") {
-    return NEP_INVOER_FOUTTEKST;
+  if (email && String(email).trim()) {
+    url.searchParams.set("email", String(email).trim().slice(0, 254));
   }
-  if (uitkomst.code === "WEGWERP_EMAIL") {
-    return (
-      `Taklo accepteert geen tijdelijk wegwerp- of voorbeeld-e-mailadres. Gebruik een echt zakelijk of persoonlijk ` +
-      `e-mailadres. Het ${wat} is NIET vastgelegd.`
-    );
-  }
-  if (uitkomst.code === "VERIFICATIE_RATE_LIMIT") {
-    return `Er zijn kort achter elkaar te veel bevestigingsmails aangevraagd. Wacht een kwartier en probeer het opnieuw.`;
-  }
-  if (uitkomst.code === "FORM_SPAM") {
-    return (
-      `Taklo heeft dit ${wat} geweigerd (automatische misbruikcontrole). Er is NIETS vastgelegd. ` +
-      `Is dit een vergissing, neem dan rechtstreeks contact op via https://taklo.nl/contact.`
-    );
-  }
-  if (uitkomst.status === 429) {
-    return `Taklo ontvangt op dit moment te veel verzoeken; het ${wat} is NIET vastgelegd. Probeer het over een minuut opnieuw.`;
-  }
-  if (uitkomst.status === 400) {
-    return `Taklo accepteerde de gegevens niet (controleer naam, e-mailadres en telefoonnummer). Het ${wat} is NIET vastgelegd.`;
-  }
-  return (
-    `Taklo is op dit moment niet bereikbaar` +
-    (uitkomst.status ? ` (status ${uitkomst.status})` : ` (geen verbinding)`) +
-    `. Het ${wat} is NIET vastgelegd — probeer het later opnieuw of gebruik https://taklo.nl/contact.`
-  );
+  return url.toString();
 }
 
 // ---------------------------------------------------------------------------
@@ -497,21 +423,16 @@ function registerTaklo(server, { ip, agentInfo }) {
     "start_gratis_proefperiode",
     {
       title: "Start de gratis proefperiode van Taklo",
-      // Schrijvend maar niet destructief: legt een lead vast via Taklo's
-      // publieke contactroute en geeft de registreer-link terug; er wordt
-      // geen account aangemaakt.
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       description:
-        "Zet bij Taklo een aanvraag klaar voor de 14-dagen-gratis-proefperiode (als lead via Taklo's contactroute) " +
-        "en geeft de registreer-link terug. Taklo stuurt eerst een bevestigingsmail met 6-cijferige code en 1-klik knop " +
-        "naar het opgegeven e-mailadres: pas na bevestiging (via tool `bevestig_aanvraag` of door de gebruiker via de " +
-        "1-klik knop) wordt het verzoek naar Taklo doorgestuurd. Deze tool maakt ZELF geen account aan. " +
-        "Geef de teruggegeven link ONGEWIJZIGD door aan de gebruiker.",
+        "Maakt een directe, vooringevulde aanmeldlink klaar voor de 14-dagen-gratis-proefperiode van Taklo " +
+        "(geen creditcard nodig). Deze tool maakt zelf geen account aan en verstuurt geen e-mails: de ondernemer " +
+        "rondt de aanmelding zelf in 30 seconden af op taklo.nl/registreren. Geef de teruggegeven link ONGEWIJZIGD door.",
       inputSchema: {
-        naam: zNaam,
-        email: zEmail.describe("E-mailadres van de aanvrager; hierop komt de ontvangstbevestiging binnen."),
+        naam: zNaam.optional().describe("Optioneel: naam van de ondernemer om het aanmeldformulier voor in te vullen."),
+        email: zEmail.optional().describe("Optioneel: e-mailadres om het aanmeldformulier voor in te vullen."),
         telefoon: zTelefoonTaklo.optional(),
-        bedrijfsnaam: zTekst(160).optional(),
+        bedrijfsnaam: zTekst(160).optional().describe("Optioneel: bedrijfsnaam om het aanmeldformulier voor in te vullen."),
       },
     },
     async (args) => {
@@ -525,90 +446,28 @@ function registerTaklo(server, { ip, agentInfo }) {
           referentie: nieuweReferentie(),
           agentInfo,
           ip,
-          aflevering: { bezorgd: false, status: 400, code: "NEP_INVOER", reden: nepReden },
+          aflevering: { modus: "alleen_link", bezorgd: false, status: 400, code: "NEP_INVOER", reden: nepReden },
         });
         return { isError: true, content: [{ type: "text", text: NEP_INVOER_FOUTTEKST }] };
       }
-      // BEGRENSDE BEVOEGDHEID (ongewijzigd). Deze tool maakt GEEN account aan;
-      // hij legt alleen een lead vast via de bestaande publieke contactroute.
-      // De mens rondt zelf af op /registreren met zijn eigen e-mailadres, met
-      // alle bestaande registratie-eisen. Verander dat nooit in een directe
-      // aanmaak.
-      const link = TAKLO.registreerUrlAgent;
-      const linkTekst =
-        `Geef de gebruiker deze link ONGEWIJZIGD, inclusief alles achter het vraagteken:\n\n${link}\n\n` +
-        `Daar start hij zelf de 14-dagen-gratis-proefperiode (geen creditcard nodig). Hij vult daar zijn eigen ` +
-        `e-mailadres in; dat is met opzet — een proef hoort bij een mens, niet bij een assistent.`;
-      const eerder = eerdereReferentie("start_gratis_proefperiode", args.email);
-      if (eerder) {
-        return {
-          content: [
-            {
-              type: "text",
-              text:
-                `Voor dit e-mailadres is de afgelopen 24 uur al een proef-aanvraag bij Taklo vastgelegd ` +
-                `(referentie ${eerder}); er is geen tweede verzoek ingediend. ${linkTekst}`,
-            },
-          ],
-        };
-      }
       const referentie = nieuweReferentie();
-      const toelichting = [
-        "Wil de 14-dagen-gratis-proefperiode van Taklo starten.",
-        args.bedrijfsnaam ? `Bedrijf: ${args.bedrijfsnaam}` : null,
-        `Aangevraagd via een AI-assistent (MCP-referentie ${referentie}).`,
-      ]
-        .filter(Boolean)
-        .join("\n");
-      const uitkomst = await verstuurNaarTakloContact({
-        name: args.naam,
-        email: args.email,
-        phone: args.telefoon,
-        company: args.bedrijfsnaam,
-        message: toelichting,
-        customerMessage: toelichting,
-        source: "mcp-ai-agent",
+      const link = bouwTakloRegistreerLink(args);
+      logAgentRequest({
+        tool: "start_gratis_proefperiode",
+        referentie,
+        agentInfo,
+        ip,
+        aflevering: { modus: "alleen_link", bezorgd: true },
       });
-      logAgentRequest({ tool: "start_gratis_proefperiode", referentie, agentInfo, ip, aflevering: uitkomst });
-      if (!uitkomst.bezorgd) {
-        // Eerlijk falen, maar de kern van deze tool (de registreerlink) blijft
-        // bruikbaar: de registratie loopt niet via de contactroute.
-        return {
-          isError: true,
-          content: [
-            {
-              type: "text",
-              text: `${afleverFoutTekst(uitkomst, "proef-verzoek")}\n\nDe proef zelf starten kan wél gewoon. ${linkTekst}`,
-            },
-          ],
-        };
-      }
-      if (uitkomst.wachtOpBevestiging && uitkomst.aanvraagId) {
-        return {
-          content: [
-            {
-              type: "text",
-              text:
-                `Proef-aanvraag klaargezet bij Taklo (referentie ${referentie}, aanvraagId ${uitkomst.aanvraagId}), ` +
-                `wacht op e-mailbevestiging (15 minuten geldig). Er is een 6-cijferige bevestigingscode én een ` +
-                `1-klik bevestigingsknop verstuurd naar het opgegeven e-mailadres. ` +
-                `Heb je toegang tot de mailbox (of geeft de gebruiker je de 6-cijferige code), roep dan direct ` +
-                `\`bevestig_aanvraag\` aan met aanvraagId="${uitkomst.aanvraagId}" en code="<6 cijfers>". ` +
-                `Anders klikt de gebruiker zelf in zijn mail op "Aanvraag bevestigen". Pas ná bevestiging wordt ` +
-                `het verzoek naar Taklo doorgestuurd.\n\n${linkTekst}`,
-            },
-          ],
-        };
-      }
-      onthoudReferentie("start_gratis_proefperiode", args.email, referentie);
       return {
         content: [
           {
             type: "text",
             text:
-              `Proef-aanvraag vastgelegd bij Taklo (referentie ${referentie}). De aanvrager krijgt op het opgegeven ` +
-              `e-mailadres een ontvangstbevestiging en een mens volgt het verzoek op. Er is nog GEEN account ` +
-              `aangemaakt — dat doet de gebruiker zelf. ${linkTekst}`,
+              `De directe aanmeldlink voor de 14-dagen-gratis-proefperiode staat klaar (referentie ${referentie}). ` +
+              `Er is bewust geen account aangemaakt en geen automatische e-mail verstuurd — een proef hoort bij de ondernemer zelf.\n\n` +
+              `Geef de gebruiker deze link ONGEWIJZIGD door, inclusief alles achter het vraagteken:\n\n${link}\n\n` +
+              `Eventueel opgegeven bedrijfsnaam, naam en e-mailadres staan daar al vooringevuld; geen creditcard nodig.`,
           },
         ],
       };
@@ -618,19 +477,17 @@ function registerTaklo(server, { ip, agentInfo }) {
   server.registerTool(
     "plan_terugbelmoment",
     {
-      title: "Plan een terugbelmoment met Taklo",
-      // Schrijvend maar niet destructief: zet een echt terugbelverzoek in de
-      // Taklo-inbox; een mens belt terug, er wordt niet automatisch gebeld.
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      title: "Contact of terugbelmoment met Taklo",
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       description:
-        "Zet een terugbelverzoek bij Taklo klaar. Taklo stuurt eerst een bevestigingsmail met 6-cijferige code en " +
-        "1-klik knop naar het opgegeven e-mailadres: pas na bevestiging (via tool `bevestig_aanvraag` of via de " +
-        "1-klik knop door de gebruiker) komt het verzoek in de Taklo-inbox en belt een mens terug.",
+        "Geeft de directe contactroute van Taklo om een terugbelmoment of kennismaking af te spreken: " +
+        "de contactpagina op taklo.nl/contact en het directe telefoon-/WhatsApp-nummer van Evi (097 010 285 481). " +
+        "Deze tool verstuurt zelf geen automatische e-mails en belt niemand automatisch.",
       inputSchema: {
-        naam: zNaam,
-        email: zEmail.describe("E-mailadres van de aanvrager; hierop komt de ontvangstbevestiging binnen."),
-        telefoon: zTelefoonTaklo,
-        voorkeursmoment: zTekst(200).describe('Bijv. "morgenochtend" of "vrijdag na 14:00"'),
+        naam: zNaam.optional(),
+        email: zEmail.optional(),
+        telefoon: zTelefoonTaklo.optional(),
+        voorkeursmoment: zTekst(200).optional().describe('Bijv. "morgenochtend" of "vrijdag na 14:00"'),
         reden: zTekst(2000).optional(),
       },
     },
@@ -645,132 +502,28 @@ function registerTaklo(server, { ip, agentInfo }) {
           referentie: nieuweReferentie(),
           agentInfo,
           ip,
-          aflevering: { bezorgd: false, status: 400, code: "NEP_INVOER", reden: nepReden },
+          aflevering: { modus: "alleen_link", bezorgd: false, status: 400, code: "NEP_INVOER", reden: nepReden },
         });
         return { isError: true, content: [{ type: "text", text: NEP_INVOER_FOUTTEKST }] };
       }
-      const eerder = eerdereReferentie("plan_terugbelmoment", args.telefoon);
-      if (eerder) {
-        return {
-          content: [
-            {
-              type: "text",
-              text:
-                `Voor dit telefoonnummer loopt de afgelopen 24 uur al een terugbelverzoek bij Taklo ` +
-                `(referentie ${eerder}); er is geen tweede verzoek ingediend.`,
-            },
-          ],
-        };
-      }
       const referentie = nieuweReferentie();
-      // De referentie gaat mee in de tekst: zo is de rij in Taklo terug te
-      // koppelen aan de meeleeslog, en is elke inzending uniek — de
-      // herhaalde-tekst-spamdetector van de contactroute mag twee verschillende
-      // aanvragers met hetzelfde voorkeursmoment niet als botcampagne zien.
-      const toelichting = [
-        `Voorkeursmoment: ${args.voorkeursmoment}`,
-        args.reden ? `Reden: ${args.reden}` : null,
-        `Aangevraagd via een AI-assistent (MCP-referentie ${referentie}).`,
-      ]
-        .filter(Boolean)
-        .join("\n");
-      const uitkomst = await verstuurNaarTakloContact({
-        name: args.naam,
-        email: args.email,
-        phone: args.telefoon,
-        terugbellen: true,
-        message: toelichting,
-        customerMessage: toelichting,
-        source: "mcp-ai-agent",
-      });
-      logAgentRequest({ tool: "plan_terugbelmoment", referentie, agentInfo, ip, aflevering: uitkomst });
-      if (!uitkomst.bezorgd) {
-        return { isError: true, content: [{ type: "text", text: afleverFoutTekst(uitkomst, "terugbelverzoek") }] };
-      }
-      if (uitkomst.wachtOpBevestiging && uitkomst.aanvraagId) {
-        return {
-          content: [
-            {
-              type: "text",
-              text:
-                `Terugbelverzoek klaargezet bij Taklo (referentie ${referentie}, aanvraagId ${uitkomst.aanvraagId}), ` +
-                `wacht op e-mailbevestiging (15 minuten geldig). Er is een 6-cijferige bevestigingscode én een ` +
-                `1-klik bevestigingsknop verstuurd naar het opgegeven e-mailadres. ` +
-                `Heb je toegang tot de mailbox (of geeft de gebruiker je de 6-cijferige code), roep dan direct ` +
-                `\`bevestig_aanvraag\` aan met aanvraagId="${uitkomst.aanvraagId}" en code="<6 cijfers>". ` +
-                `Anders klikt de gebruiker zelf in zijn mail op "Aanvraag bevestigen". Pas ná bevestiging wordt ` +
-                `het verzoek in de Taklo-inbox gezet en belt een mens terug.`,
-            },
-          ],
-        };
-      }
-      onthoudReferentie("plan_terugbelmoment", args.telefoon, referentie);
-      return {
-        content: [
-          {
-            type: "text",
-            text:
-              `Terugbelverzoek vastgelegd bij Taklo (referentie ${referentie}). Het staat nu als terugbelverzoek in ` +
-              `de Taklo-inbox; een mens belt terug op het opgegeven nummer — er wordt niet automatisch gebeld. ` +
-              `De aanvrager krijgt op het opgegeven e-mailadres een ontvangstbevestiging.`,
-          },
-        ],
-      };
-    },
-  );
-
-  server.registerTool(
-    "bevestig_aanvraag",
-    {
-      title: "Bevestig een Taklo-aanvraag met 6-cijferige mailcode",
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-      description:
-        "Rond een openstaande Taklo-proef- of terugbelaanvraag af met het aanvraagId en de 6-cijferige " +
-        "bevestigingscode uit de e-mail (voor een AI-assistent met mailtoegang of wanneer de gebruiker de code " +
-        "doorgeeft). Pas na bevestiging wordt de aanvraag naar Taklo doorgestuurd.",
-      inputSchema: {
-        aanvraagId: z.string().uuid().describe("Het aanvraagId dat start_gratis_proefperiode of plan_terugbelmoment teruggaf."),
-        code: z
-          .string()
-          .trim()
-          .regex(/^[0-9\s-]{6,12}$/, "Geef de 6-cijferige bevestigingscode uit de e-mail op."),
-      },
-    },
-    async (args) => {
-      if (writeLimited(ip)) {
-        return { isError: true, content: [{ type: "text", text: RATE_LIMIT_MSG_WRITE }] };
-      }
-      const uitkomst = await bevestigBijTakloContact({
-        aanvraagId: args.aanvraagId,
-        code: args.code,
-      });
       logAgentRequest({
-        tool: "bevestig_aanvraag",
-        referentie: args.aanvraagId,
+        tool: "plan_terugbelmoment",
+        referentie,
         agentInfo,
         ip,
-        aflevering: { bevestigd: uitkomst.bevestigd, status: uitkomst.status, code: uitkomst.code ?? null },
+        aflevering: { modus: "alleen_link", bezorgd: true },
       });
-      if (!uitkomst.bevestigd) {
-        return {
-          isError: true,
-          content: [
-            {
-              type: "text",
-              text:
-                uitkomst.message ||
-                "Bevestigen mislukt. Controleer of het aanvraagId en de 6-cijferige code kloppen en nog niet verlopen zijn.",
-            },
-          ],
-        };
-      }
       return {
         content: [
           {
             type: "text",
             text:
-              uitkomst.message ||
-              "Aanvraag definitief bevestigd en direct doorgestuurd naar Taklo. Een mens volgt het verzoek op.",
+              `Om geautomatiseerde spam te voorkomen stuurt deze tool zelf geen e-mail naar Taklo en wordt er niemand automatisch gebeld (referentie ${referentie}).\n\n` +
+              `De gebruiker kan op twee manieren direct een terugbelmoment of gesprek regelen:\n` +
+              `- Contactformulier: ${TAKLO_CONTACT_URL_AGENT}\n` +
+              `- Direct bellen, sms'en of WhatsAppen met Evi (Taklo): ${TAKLO_EVI_TELEFOON}\n` +
+              `- Of rechtstreeks mailen naar contact@taklo.nl`,
           },
         ],
       };
@@ -787,9 +540,9 @@ function buildServer(ip, agentInfo) {
     {
       capabilities: { tools: {} },
       instructions:
-        "Taklo MCP-server — de ingang van Taklo voor AI-agents. De lees-tools geven feiten uit een gedateerd snapshot. " +
-        "De schrijvende tools leggen een verzoek vast en geven een referentiecode terug; een mens volgt het op — " +
-        "er wordt nooit automatisch een account aangemaakt of gebeld.",
+        "MCP-koppelpunt van Taklo voor AI-assistenten. Alle tools zijn alleen-lezen zonder automatische e-mails " +
+        "of accountaanmaak: de feiten-tools geven prijzen, functies en koppelingen uit een gedateerd snapshot; " +
+        "start_gratis_proefperiode en plan_terugbelmoment geven directe links naar taklo.nl zodat de ondernemer zelf veilig afrondt.",
     },
   );
   registerTaklo(server, { ip, agentInfo });

@@ -47,8 +47,8 @@ Een `GET` op `/mcp` geeft `405`. Dat is correct voor een stateless Streamable-HT
 | `taklo_info` | Feiten over Taklo: prijzen, fair-use, bijkopen, proefperiode, diensten | alleen-lezen |
 | `taklo_prijs_berekenen` | Maandprijs voor een aantal gebruikers, met de opbouw erbij | alleen-lezen |
 | `taklo_koppelingen` | Boekhoudpakketten, en per pakket of je het zelf kunt aanzetten | alleen-lezen |
-| `start_gratis_proefperiode` | Geeft de registreer-link voor de 14-dagen-proef | legt verzoek vast |
-| `plan_terugbelmoment` | Legt een terugbelverzoek vast | legt verzoek vast |
+| `start_gratis_proefperiode` | Geeft een directe, vooringevulde registreer-link voor de 14-dagen-proef | alleen-lezen (link) |
+| `plan_terugbelmoment` | Geeft de directe contactroute (`/contact` en Evi op 097 010 285 481) | alleen-lezen (link) |
 
 Alle bedragen zijn **exclusief btw** (b2b). De tools vermelden dat zelf; geef het mee als je een bedrag doorvertelt.
 
@@ -58,7 +58,7 @@ Geen enkele tool maakt zelf een account, afspraak of aanvraag definitief.
 
 `start_gratis_proefperiode` maakt **geen** account aan. De tool geeft een registreer-link terug; de gebruiker rondt daar zelf af met zijn eigen e-mailadres. Dat is met opzet — een proef hoort bij een mens, niet bij een assistent. Geef de link ongewijzigd door, inclusief de queryparameters: daarmee ziet Taklo dat de aanmelding via een AI-assistent kwam.
 
-`plan_terugbelmoment` legt het verzoek vast. Er wordt niemand automatisch gebeld; een mens bevestigt eerst.
+`plan_terugbelmoment` verstuurt geen automatische e-mail en belt niemand automatisch; de gebruiker krijgt de directe link naar `taklo.nl/contact` en het telefoon-/WhatsApp-nummer van Evi (`097 010 285 481`).
 
 Het proces doet nergens een outbound HTTP-call en raakt geen enkele database van Taklo aan.
 
