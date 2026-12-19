@@ -2,9 +2,13 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "nl.taklo/taklo-evi",
   "title": "Taklo",
-  "description": "De ingang van Taklo voor AI-agents: prijzen, feiten, boekhouding & koppelingen, gratis proefperiode en terugbelafspraak. Taklo is alles-in-een software voor installatie- en onderhoudsbedrijven.",
-  "version": "1.4.0",
+  "description": "De ingang van Taklo voor AI-agents: prijzen, feiten, fiscale keten, pandkennis, boekhouding & koppelingen, gratis proefperiode en contactroute. Alles-in-een software voor installatie- en servicebedrijven.",
+  "version": "1.4.1",
   "websiteUrl": "https://taklo.nl/ai-assistent",
+  "repository": {
+    "url": "https://github.com/vrijlevennu/taklo-mcp",
+    "source": "github"
+  },
   "remotes": [
     {
       "type": "streamable-http",

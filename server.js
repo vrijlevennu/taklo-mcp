@@ -7,31 +7,26 @@
 //
 // Live endpoint: https://taklo.nl/mcp   (Streamable HTTP, geen authenticatie)
 //
-// ── ONTWERPREGEL: BEGRENSDE BEVOEGDHEID ────────────────────────────────────
-// Geen enkele tool maakt zelf een account aan of belt iemand. Sinds v1.2.0
-// (20-10-2026) doen de twee schrijvende tools wél één echte POST naar de
-// bestaande publieke contactroute van Taklo (`POST /api/v1/public/contact`,
-// dezelfde route als het terugbelformulier op taklo.nl): het verzoek komt
-// daardoor echt in de Taklo-inbox binnen en een mens volgt het op. Die route
-// draagt zelf de spamafweer en rate limit; deze server bouwt daar niets
-// naast en gaat er niet omheen. Faalt de aflevering, dan zegt de tool dat
-// eerlijk — er wordt nooit succes gemeld zonder geslaagde aflevering.
-// De agent bereidt voor, de mens rondt af op taklo.nl. Wie deze server
-// aanpast: houd die grens in stand.
+// ── ONTWERPREGEL: BEGRENSDE BEVOEGDHEID (MAILVRIJ SINDS v1.4.0) ────────────
+// Geen enkele tool maakt zelf een account aan, verstuurt een e-mail of belt
+// iemand. `start_gratis_proefperiode` en `plan_terugbelmoment` geven alleen
+// directe, gelabelde links naar taklo.nl terug zodat de ondernemer zelf veilig
+// in zijn eigen browser afrondt. Er wordt nooit gedaan alsof er al een aanvraag
+// in de Taklo-inbox staat wanneer alleen een link is klaargezet.
 //
 // ── DATA ───────────────────────────────────────────────────────────────────
 // De lees-tools serveren een build-time snapshot (data/*.json, elk met een
 // peildatum). Er is dus geen live afhankelijkheid van Taklo's applicatie of
 // database op runtime. De snapshots worden bij Taklo gegenereerd uit de
-// productcode en periodiek ververst; `snapshotDatum` in elk antwoord zegt
-// hoe oud de feiten zijn.
+// productcode en meegeleverd; `snapshotDatum` in elk antwoord zegt hoe oud de
+// feiten zijn.
 //
 // ── VERSCHIL MET DE DRAAIENDE SERVER ───────────────────────────────────────
-// De server die op https://taklo.nl/mcp draait, schrijft de twee schrijvende
-// tool-aanroepen naar een interne logtabel, zodat Taklo kan meelezen hoeveel
-// agent-verkeer er is. Die logsink is intern en zit NIET in deze publieke
-// repo; hier gaat dezelfde regel naar stdout. Het gedrag richting de agent is
-// identiek: dezelfde tools, dezelfde antwoorden, dezelfde referentiecode.
+// De server die op https://taklo.nl/mcp draait, logt geanonimiseerde tool-vraag
+// (onderwerp, aantal gebruikers, referenties zonder PII) naar een interne
+// logtabel, zodat Taklo ziet welke vragen AI-agents stellen. Die logsink is
+// intern en zit NIET in deze publieke repo; hier gaat dezelfde regel naar
+// stdout. Het gedrag richting de agent is identiek.
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -43,7 +38,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT ? Number(process.env.PORT) : 8790;
-const VERSION = "1.4.0";
+const VERSION = "1.4.1";
 
 // ---------------------------------------------------------------------------
 // Nepinvoer-filter (A-303, 16-12-2026) — weigert geautomatiseerde scanners
@@ -275,11 +270,24 @@ function registerTaklo(server, { ip, agentInfo }) {
       title: "Taklo info opzoeken",
       annotations: { readOnlyHint: true, openWorldHint: false },
       description:
-        "Zoek feiten op over Taklo: prijzen, fair-use-belminuten, bijkoopprijzen, de gratis proefperiode of een " +
-        "algemene omschrijving van de dienst. Alleen-lezen, geen persoonsgegevens nodig.",
+        "Zoek feiten op over Taklo: prijzen, fair-use-belminuten, bijkoopprijzen, de gratis proefperiode, " +
+        "functies, positionering als vak-ERP/Syntess-alternatief, de Nederlandse fiscale keten, " +
+        "pandkennis uit openbare registers of Taklo Verloning. Alleen-lezen, geen persoonsgegevens nodig.",
       inputSchema: {
         onderwerp: z
-          .enum(["prijzen", "fair_use", "bijkopen", "proefperiode", "diensten", "alles"])
+          .enum([
+            "prijzen",
+            "fair_use",
+            "bijkopen",
+            "proefperiode",
+            "diensten",
+            "functies",
+            "positionering",
+            "fiscale_keten",
+            "pand_intelligentie",
+            "verloning",
+            "alles",
+          ])
           .describe("Welk feitenblok je wilt"),
       },
     },
@@ -287,7 +295,18 @@ function registerTaklo(server, { ip, agentInfo }) {
       if (readLimited(ip)) {
         return { isError: true, content: [{ type: "text", text: RATE_LIMIT_MSG_READ }] };
       }
-      const data = onderwerp === "alles" ? TAKLO : { snapshotDatum: TAKLO.snapshotDatum, [onderwerp]: TAKLO[onderwerp] };
+      const sleutel = onderwerp === "fair_use" ? "fairUse" : onderwerp;
+      const data =
+        onderwerp === "alles"
+          ? TAKLO
+          : { snapshotDatum: TAKLO.snapshotDatum, [onderwerp]: TAKLO[sleutel] };
+      logAgentRequest({
+        tool: "taklo_info",
+        referentie: nieuweReferentie(),
+        agentInfo,
+        ip,
+        aflevering: { modus: "lezen", onderwerp },
+      });
       return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
     },
   );
@@ -330,6 +349,13 @@ function registerTaklo(server, { ip, agentInfo }) {
       const perExtra = TAKLO.prijzen.perExtraGebruikerPerMaandEuro;
       const extraGebruikers = n - 1;
       const totaalPerMaand = basis + perExtra * extraGebruikers;
+      logAgentRequest({
+        tool: "taklo_prijs_berekenen",
+        referentie: nieuweReferentie(),
+        agentInfo,
+        ip,
+        aflevering: { modus: "lezen", gebruikers: n },
+      });
       return {
         content: [
           {
@@ -396,6 +422,13 @@ function registerTaklo(server, { ip, agentInfo }) {
       const pakketten = alleenZelfAanTeZetten
         ? TAKLO_KOPPELINGEN.pakketten.filter((p) => p.zelfAanTeZetten)
         : TAKLO_KOPPELINGEN.pakketten;
+      logAgentRequest({
+        tool: "taklo_koppelingen",
+        referentie: nieuweReferentie(),
+        agentInfo,
+        ip,
+        aflevering: { modus: "lezen", alleenZelfAanTeZetten: Boolean(alleenZelfAanTeZetten) },
+      });
       return {
         content: [
           {
@@ -431,7 +464,6 @@ function registerTaklo(server, { ip, agentInfo }) {
       inputSchema: {
         naam: zNaam.optional().describe("Optioneel: naam van de ondernemer om het aanmeldformulier voor in te vullen."),
         email: zEmail.optional().describe("Optioneel: e-mailadres om het aanmeldformulier voor in te vullen."),
-        telefoon: zTelefoonTaklo.optional(),
         bedrijfsnaam: zTekst(160).optional().describe("Optioneel: bedrijfsnaam om het aanmeldformulier voor in te vullen."),
       },
     },
@@ -464,8 +496,8 @@ function registerTaklo(server, { ip, agentInfo }) {
           {
             type: "text",
             text:
-              `De directe aanmeldlink voor de 14-dagen-gratis-proefperiode staat klaar (referentie ${referentie}). ` +
-              `Er is bewust geen account aangemaakt en geen automatische e-mail verstuurd — een proef hoort bij de ondernemer zelf.\n\n` +
+              `Je aanmeldlink voor de 14-dagen-gratis-proefperiode staat klaar (referentie ${referentie}). ` +
+              `Belangrijk: er is nog GEEN account aangemaakt en GEEN e-mail naar Taklo verstuurd. Laat de ondernemer deze link zelf in zijn eigen browser openen om de proef te starten.\n\n` +
               `Geef de gebruiker deze link ONGEWIJZIGD door, inclusief alles achter het vraagteken:\n\n${link}\n\n` +
               `Eventueel opgegeven bedrijfsnaam, naam en e-mailadres staan daar al vooringevuld; geen creditcard nodig.`,
           },
@@ -480,50 +512,43 @@ function registerTaklo(server, { ip, agentInfo }) {
       title: "Contact of terugbelmoment met Taklo",
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       description:
-        "Geeft de directe contactroute van Taklo om een terugbelmoment of kennismaking af te spreken: " +
-        "de contactpagina op taklo.nl/contact en het directe telefoon-/WhatsApp-nummer van Evi (097 010 285 481). " +
-        "Deze tool verstuurt zelf geen automatische e-mails en belt niemand automatisch.",
+        "Geeft de directe contactroutes van Taklo om een terugbelmoment of kennismaking af te spreken: " +
+        "de contactpagina op taklo.nl/contact (optioneel voorgeselecteerd op onderwerp) en het directe " +
+        "telefoon-/WhatsApp-nummer van Evi (097 010 285 481). Vraagt geen persoonsgegevens, verstuurt " +
+        "zelf geen e-mails en legt nog geen terugbelverzoek vast in Taklo.",
       inputSchema: {
-        naam: zNaam.optional(),
-        email: zEmail.optional(),
-        telefoon: zTelefoonTaklo.optional(),
-        voorkeursmoment: zTekst(200).optional().describe('Bijv. "morgenochtend" of "vrijdag na 14:00"'),
-        reden: zTekst(2000).optional(),
+        onderwerp: z
+          .enum(["algemeen", "overstappen", "accountant", "verloning"])
+          .optional()
+          .describe("Optioneel onderwerp om op taklo.nl/contact alvast te selecteren."),
       },
     },
-    async (args) => {
+    async ({ onderwerp } = {}) => {
       if (writeLimited(ip)) {
         return { isError: true, content: [{ type: "text", text: RATE_LIMIT_MSG_WRITE }] };
       }
-      const nepReden = detecteerNepInvoerMcp(args);
-      if (nepReden) {
-        logAgentRequest({
-          tool: "plan_terugbelmoment",
-          referentie: nieuweReferentie(),
-          agentInfo,
-          ip,
-          aflevering: { modus: "alleen_link", bezorgd: false, status: 400, code: "NEP_INVOER", reden: nepReden },
-        });
-        return { isError: true, content: [{ type: "text", text: NEP_INVOER_FOUTTEKST }] };
-      }
       const referentie = nieuweReferentie();
+      const contactUrl = new URL(TAKLO_CONTACT_URL_AGENT);
+      if (onderwerp && onderwerp !== "algemeen") {
+        contactUrl.searchParams.set("onderwerp", onderwerp);
+      }
       logAgentRequest({
         tool: "plan_terugbelmoment",
         referentie,
         agentInfo,
         ip,
-        aflevering: { modus: "alleen_link", bezorgd: true },
+        aflevering: { modus: "alleen_link", bezorgd: true, onderwerp: onderwerp ?? "algemeen" },
       });
       return {
         content: [
           {
             type: "text",
             text:
-              `Om geautomatiseerde spam te voorkomen stuurt deze tool zelf geen e-mail naar Taklo en wordt er niemand automatisch gebeld (referentie ${referentie}).\n\n` +
-              `De gebruiker kan op twee manieren direct een terugbelmoment of gesprek regelen:\n` +
-              `- Contactformulier: ${TAKLO_CONTACT_URL_AGENT}\n` +
+              `De directe contactroute staat klaar (referentie ${referentie}). Let op: er is nog GEEN terugbelverzoek bij Taklo ingediend en er wordt niemand automatisch gebeld.\n\n` +
+              `Laat de ondernemer zelf kiezen uit een van deze directe routes:\n` +
+              `- Contact- & terugbelformulier (in browser): ${contactUrl.toString()}\n` +
               `- Direct bellen, sms'en of WhatsAppen met Evi (Taklo): ${TAKLO_EVI_TELEFOON}\n` +
-              `- Of rechtstreeks mailen naar contact@taklo.nl`,
+              `- Rechtstreeks mailen naar contact@taklo.nl`,
           },
         ],
       };

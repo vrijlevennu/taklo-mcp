@@ -1,5 +1,5 @@
 {
-  "snapshotDatum": "2026-09-16",
+  "snapshotDatum": "2026-12-19",
   "bron": "GEGENEREERD uit taklo/packages/shared/src/constants/accounting.ts door ops/mcp-evi/genereer-taklo-feiten.mjs. Niet met de hand wijzigen.",
   "omschrijving": "Boekhoudpakketten waar Taklo mee koppelt. 'zelfAanTeZetten' betekent dat een ondernemer de koppeling zelf aanzet onder Instellingen > Boekhouding, zonder implementatietraject.",
   "aantal": 6,

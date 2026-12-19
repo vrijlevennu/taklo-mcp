@@ -44,11 +44,11 @@ Een `GET` op `/mcp` geeft `405`. Dat is correct voor een stateless Streamable-HT
 
 | Tool | Wat het doet | Soort |
 | --- | --- | --- |
-| `taklo_info` | Feiten over Taklo: prijzen, fair-use, bijkopen, proefperiode, diensten | alleen-lezen |
+| `taklo_info` | Feiten over Taklo: prijzen, fair-use, bijkopen, proefperiode, diensten, functies, positionering, fiscale keten, pandkennis & verloning | alleen-lezen |
 | `taklo_prijs_berekenen` | Maandprijs voor een aantal gebruikers, met de opbouw erbij | alleen-lezen |
 | `taklo_koppelingen` | Boekhoudpakketten, en per pakket of je het zelf kunt aanzetten | alleen-lezen |
 | `start_gratis_proefperiode` | Geeft een directe, vooringevulde registreer-link voor de 14-dagen-proef | alleen-lezen (link) |
-| `plan_terugbelmoment` | Geeft de directe contactroute (`/contact` en Evi op 097 010 285 481) | alleen-lezen (link) |
+| `plan_terugbelmoment` | Geeft de directe contactroute (`/contact` en Evi op 097 010 285 481), optioneel op onderwerp | alleen-lezen (link) |
 
 Alle bedragen zijn **exclusief btw** (b2b). De tools vermelden dat zelf; geef het mee als je een bedrag doorvertelt.
 
@@ -70,7 +70,7 @@ Pas `data/*.json` niet met de hand aan in een fork die je actueel wilt houden �
 
 ## Verschil met de server die op taklo.nl draait
 
-De door Taklo gehoste server schrijft de twee schrijvende tool-aanroepen ook naar een interne logtabel, zodat Taklo kan meelezen hoeveel agent-verkeer er is. Die logsink is interne infrastructuur en zit niet in deze repo; hier gaat dezelfde regel naar stdout.
+De door Taklo gehoste server logt geanonimiseerde tool-vraag (zoals opgevraagd onderwerp, gebruikersaantal en link-referentie zonder persoonsgegevens) ook naar een interne logtabel, zodat Taklo ziet welke vragen AI-agents stellen. Die logsink is interne infrastructuur en zit niet in deze repo; hier gaat dezelfde regel naar stdout.
 
 Richting de aanroepende agent is het gedrag identiek: dezelfde vijf tools, dezelfde antwoorden, dezelfde referentiecodes.
 
@@ -98,7 +98,7 @@ curl -s http://localhost:8790/health
 
 ## Rate limiting
 
-30 lees-acties en 5 schrijvende acties per minuut per IP-adres. De emmers staan in het geheugen van het proces.
+240 lees-acties en 5 link-acties per minuut per IP-adres (met globale plafonds van 1200 en 20 per minuut). De emmers staan in het geheugen van het proces.
 
 Let op bij hergebruik: staat er een gateway of proxy voor die namens meerdere gebruikers aanroept, dan zien al die gebruikers samen één emmer.
 

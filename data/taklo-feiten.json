@@ -1,12 +1,37 @@
 {
-  "snapshotDatum": "2026-09-16",
-  "bron": "GEGENEREERD uit taklo/packages/shared (plans.ts, plan-limits.ts, constants/fair-use.ts, feature-registry.ts) door ops/mcp-evi/genereer-taklo-feiten.mjs. Niet met de hand wijzigen.",
+  "snapshotDatum": "2026-12-19",
+  "bron": "GEGENEREERD uit taklo/packages/shared (plans.ts, plan-limits.ts, constants/fair-use.ts, feature-registry.ts) en packages/app/src/lib/taklo-comparison-capabilities.ts door ops/mcp-evi/genereer-taklo-feiten.mjs. Niet met de hand wijzigen.",
   "prijzen": {
     "bedrijfsbasisPerMaandEuro": 79,
     "perExtraGebruikerPerMaandEuro": 35,
     "btw": "Alle prijzen zijn exclusief btw.",
     "btwKort": "excl. btw",
-    "omschrijving": "Alles-in-één: € 79 per maand per bedrijf (1e gebruiker inbegrepen, inclusief Evi op alle kanalen, telefoonnummer, WhatsApp-kanaal en de fair-use-bundel), plus € 35 per extra gebruiker per maand. Alle prijzen zijn exclusief btw."
+    "omschrijving": "Alles-in-één: € 79 per maand per bedrijf (1e gebruiker inbegrepen, inclusief Evi op alle kanalen, telefoonnummer, WhatsApp-kanaal en de fair-use-bundel), plus € 35 per extra gebruiker per maand. Alle prijzen zijn exclusief btw.",
+    "verloning": {
+      "status": "gesloten pilot; deelname eerst bespreken, niet zelf te activeren",
+      "url": "https://taklo.nl/verloning",
+      "buitenBasisabonnement": true,
+      "btw": "excl. btw",
+      "compleet": {
+        "perMaandEuro": 59,
+        "inbegrepenMedewerkers": 1,
+        "extraMedewerkerPerMaandEuro": 9.5,
+        "inrichtingEenmaligEuro": 149,
+        "inbegrepen": [
+          "reguliere loonverwerking",
+          "loonstroken en jaaropgaven",
+          "loonaangifte en normale correcties",
+          "reguliere pensioenverwerking wanneer ondersteund",
+          "loonjournaalpost",
+          "betaalbestand en nettolonen in Taklo Betalen"
+        ]
+      },
+      "dgaVast": {
+        "perMaandEuro": 19,
+        "inrichtingEenmaligEuro": 49,
+        "voorwaarden": "Precies één DGA met vast periodiek salaris, zonder personeel, cao, pensioenfonds of variabele loonmutaties."
+      }
+    }
   },
   "fairUse": {
     "belminutenBasis": 500,
@@ -26,8 +51,292 @@
     "dagen": 14,
     "omschrijving": "14 dagen gratis proberen, geen creditcard nodig om te starten. Na de proefperiode kies je een abonnement of stopt het vanzelf."
   },
-  "diensten": "Taklo is alles-in-één bedrijfssoftware voor installatie- en onderhoudsbedrijven: aanvragen, offertes, werkbonnen, planning, facturatie, een boekhouding met grootboek en btw-aangifte, een klantenportaal onder je eigen merk en Evi (AI-telefoniste/assistent) op telefoon, WhatsApp en e-mail.",
+  "diensten": "Taklo biedt één compleet pakket zonder losse modules voor installatie- en onderhoudsbedrijven: CRM, aanvragen, calculatie, offertes, projecten, planning, werkbonnen, uren, voorraad, inkoop, facturatie, grootboek, Nederlandse belastingaangiften, jaarrekening, 2BA, DICO, ETIM, Peppol, pandkennis uit openbare Nederlandse registers, een klantenportaal onder je eigen merk en Evi op telefoon, WhatsApp en e-mail. Verloning is een aanvullende dienst in gesloten pilot; deelname eerst bespreken.",
+  "verloning": {
+    "status": "gesloten pilot; deelname eerst bespreken, niet zelf te activeren",
+    "url": "https://taklo.nl/verloning",
+    "buitenBasisabonnement": true,
+    "btw": "excl. btw",
+    "compleet": {
+      "perMaandEuro": 59,
+      "inbegrepenMedewerkers": 1,
+      "extraMedewerkerPerMaandEuro": 9.5,
+      "inrichtingEenmaligEuro": 149,
+      "inbegrepen": [
+        "reguliere loonverwerking",
+        "loonstroken en jaaropgaven",
+        "loonaangifte en normale correcties",
+        "reguliere pensioenverwerking wanneer ondersteund",
+        "loonjournaalpost",
+        "betaalbestand en nettolonen in Taklo Betalen"
+      ]
+    },
+    "dgaVast": {
+      "perMaandEuro": 19,
+      "inrichtingEenmaligEuro": 49,
+      "voorwaarden": "Precies één DGA met vast periodiek salaris, zonder personeel, cao, pensioenfonds of variabele loonmutaties."
+    }
+  },
+  "fiscale_keten": {
+    "omschrijving": "Voor Nederlandse bedrijven loopt de fiscale keten vanuit dezelfde administratie, met menselijke controle vóór iedere indiening of deponering.",
+    "capabilities": [
+      {
+        "id": "direct-dutch-tax-filing",
+        "label": "Btw, ICP en suppletie rechtstreeks indienen",
+        "antwoord": "Via SBR/Digipoort, na eigen controle",
+        "scope": "Alleen Nederlandse bedrijven",
+        "url": "https://taklo.nl/functies/btw-aangifte"
+      },
+      {
+        "id": "dutch-tax-inbox",
+        "label": "Aanslagen en berichten Belastingdienst",
+        "antwoord": "Automatisch in Taklo via SBA",
+        "scope": "Alleen Nederlandse bedrijven",
+        "url": "https://taklo.nl/functies/sba-belastingberichten"
+      },
+      {
+        "id": "annual-accounts",
+        "label": "Jaarrekening en KvK-deponering",
+        "antwoord": "Opstellen en digitaal deponeren voor micro-bv's",
+        "scope": "Nederlandse micro-bv's",
+        "url": "https://taklo.nl/functies/jaarrekening-kvk"
+      },
+      {
+        "id": "corporate-income-tax",
+        "label": "VpB-aangifte",
+        "antwoord": "Vanuit de eigen administratie indienen",
+        "scope": "Nederlandse bv's",
+        "url": "https://taklo.nl/functies/vpb-aangifte"
+      },
+      {
+        "id": "income-tax-profit-appendix",
+        "label": "IB-winstbijlage",
+        "antwoord": "Winstcijfers, balans en vermogensvergelijking; zelf verwerken in de IB-aangifte",
+        "scope": "Nederlandse eenmanszaken",
+        "url": "https://taklo.nl/functies/ib-winstbijlage"
+      },
+      {
+        "id": "accountant-access",
+        "label": "Accountanttoegang",
+        "antwoord": "€49 per bedrijf per jaar; gratis vanaf 3 bedrijven",
+        "scope": "Alle bedrijven",
+        "url": "https://taklo.nl/accountant"
+      }
+    ],
+    "grenzen": [
+      "Taklo Verloning is een aanvullende dienst in een gesloten pilot; deelname eerst bespreken, niet zelf te activeren",
+      "een suppletie gaat over een tijdvak dat eerder via Taklo is verstuurd; is de oude aangifte elders gedaan, dan zet Taklo de cijfers klaar en dient de ondernemer zelf in",
+      "geen volledige privéaangifte inkomstenbelasting",
+      "geen meerdere administraties in één tenant"
+    ]
+  },
+  "pand_intelligentie": {
+    "status": "live",
+    "scope": "Nederlandse adressen; panddata, geen bewonersdata",
+    "omschrijving": "Taklo haalt bij een klantadres bouwjaar, oppervlakte, perceel en energielabel uit openbare registers. De gegevens staan op de klantkaart, zijn opvraagbaar door Evi en kunnen door de tenant optioneel in het klantportaal worden getoond.",
+    "bronnen": [
+      "BAG en kadastrale kaart (Kadaster)",
+      "energielabelregister (RVO)"
+    ],
+    "url": "https://taklo.nl/erp-software"
+  },
+  "positionering": {
+    "categorie": "Compleet pakket, geen losse modules",
+    "alternatiefVoor": [
+      "Syntess",
+      "Admicom",
+      "AFAS",
+      "Exact",
+      "OpusFlow",
+      "4PS",
+      "Microsoft Business Central"
+    ],
+    "onderscheid": "Alle kernfuncties in ieder betaald plan, zelf te starten met gratis inrichtgesprek, publieke prijs, pandkennis uit openbare registers en telefoon, WhatsApp, e-mail en Evi in dezelfde ERP-werkstroom.",
+    "grenzen": [
+      "verloning is een losse dienst en geen inbegrepen ERP-module",
+      "geen volledige privéaangifte inkomstenbelasting",
+      "geen meerdere administraties in één tenant",
+      "geen productieplanning of zeer zware enterprise-magazijnadministratie"
+    ],
+    "erpUrl": "https://taklo.nl/erp-software",
+    "syntessVergelijkingUrl": "https://taklo.nl/vergelijk/syntess",
+    "vergelijkHubUrl": "https://taklo.nl/vergelijk"
+  },
   "functies": [
+    {
+      "sleutel": "installatiepark",
+      "naam": "Installatiepark",
+      "omschrijving": "Een installatie is een zelfstandig ding met een geschiedenis: soort, merk, model, serienummer, bouwjaar en waar in het pand. Soort, merk en model komen uit een keuzelijst die meegroeit met wat je invult. Bij koeltechniek horen koudemiddel, inhoud in kilogram en GWP; de CO₂-equivalent wordt gerekend en niet opgeslagen, zodat hij nooit uit de pas loopt met zijn bronnen. Per installatie een koudemiddel-logboek met eerste vulling, bijvullen, terugwinnen, lekcontrole, lekreparatie en buitenbedrijfstelling — met wie het deed en zijn certificaatnummer. De balans is een som over die regels, niet een apart bijgehouden saldo. Een installatie kan aan een onderhoudscontract hangen maar bestaat ook zonder, zodat je ook het park van klanten zonder contract kunt bijhouden.",
+      "categorie": "Planning & Service"
+    },
+    {
+      "sleutel": "rookgas-en-co",
+      "naam": "Rookgas & CO",
+      "omschrijving": "Een meting draagt CO in de rookgassen én CO in de ruimte als twee duidelijk verschillende velden — twee getallen die beide ‘CO’ heten en iets anders betekenen. Plus CO₂, O₂, rendement, trek en temperaturen, en met welk meetinstrument is gemeten, zodat later na te gaan is of die meter toen gekeurd was. De gemeten ruimtewaarde wordt gelegd naast twee grenzen die het bedrijf zelf instelt, en het scherm rekent de banden uit: veilig, niet veilig en oorzaak wegnemen, of gevaarlijke situatie. In het laatste geval biedt Taklo aan een melding buitengebruikstelling op te stellen — aanbieden, niet automatisch doen — met nummer, reden, verzegeling, handtekening op locatie en een PDF. De grens die op dat moment gold gaat mee in de melding, zodat een latere wijziging een oude melding niet verandert. Meetwaarden kun je met de hand invoeren of uit een exportbestand van je analyser importeren met een kolomtoewijzing die je vóór opslaan controleert.",
+      "categorie": "Planning & Service"
+    },
+    {
+      "sleutel": "offline-werken",
+      "naam": "Werk raadplegen zonder verbinding",
+      "omschrijving": "In een kelder of op een locatie zonder bereik kan een vooraf bewaard werkpakket uitkomst bieden. Taklo heeft een beperkte offlineweergave voor dat werk. Wat je lokaal kunt bekijken en vastleggen hangt af van het beschikbare pakket, je apparaat en je bevoegdheden.",
+      "categorie": "Planning & Service"
+    },
+    {
+      "sleutel": "automatische-incasso",
+      "naam": "Automatische incasso voor klantfacturen",
+      "omschrijving": "Voor terugkerend werk kan automatische incasso passen bij je betaalafspraken. Taklo ondersteunt de machtigings- en incassowerkstroom via de ingerichte betaalprovider. Je controleert de klantmachtiging en de factuur voordat een incasso wordt gestart.",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
+      "sleutel": "b2b-bestelportaal",
+      "naam": "Een bestelportaal voor zakelijke klanten",
+      "omschrijving": "Geef zakelijke klanten een eigen toegang tot je ingerichte winkel. Zij kunnen artikelen bestellen met hun klantafspraken en een referentie meegeven. Jij verwerkt de bestelling in Taklo. Je richt eerst de catalogus, klanttoegang en prijsafspraken in.",
+      "categorie": "CRM & Klanten"
+    },
+    {
+      "sleutel": "api-koppelingen",
+      "naam": "Je eigen koppeling met Taklo",
+      "omschrijving": "Naast bestaande integraties kun je een eigen koppeling laten maken. Bepaal eerst welke gegevens moeten worden uitgewisseld en welke handelingen de beschikbare API ondersteunt. De eigenaar beheert de toegang; een koppeling krijgt alleen de benodigde rechten.",
+      "categorie": "CRM & Klanten"
+    },
+    {
+      "sleutel": "inkoopfacturen-betalen",
+      "naam": "Inkoopfacturen betalen",
+      "omschrijving": "Een bank koppelen is niet hetzelfde als ermee kunnen betalen. Taklo maakt onderscheid tussen transacties lezen, losse betalingen en bulk. Bij een bank die geen Ponto-betalingen ondersteunt, helpt de betaalkaart je met IBAN, bedrag, kenmerk en de originele factuur.",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
+      "sleutel": "reistijd-planning",
+      "naam": "Rijtijd in je afspraakvoorbereiding",
+      "omschrijving": "Vlak vóór elke afspraak staat er een dossier klaar — inclusief hoeveel tijd het rijden kost vanaf je vorige klus",
+      "categorie": "Planning & Service"
+    },
+    {
+      "sleutel": "termijnfacturen-verrekenen",
+      "naam": "Termijnfacturen die vanzelf verrekenen",
+      "omschrijving": "Zet een betalingsschema op de offerte — Taklo trekt eerdere termijnen automatisch af van de eindfactuur",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
+      "sleutel": "klantfase-overzicht",
+      "naam": "Klantfase-overzicht",
+      "omschrijving": "Zie in één oogopslag waar een klant staat — automatisch afgeleid, nooit een vergeten label",
+      "categorie": "CRM & Klanten"
+    },
+    {
+      "sleutel": "materiaalcheck-offerte",
+      "naam": "Materiaalcheck op de offerte",
+      "omschrijving": "Zie meteen wat er tekort is, en hoe je dat het slimst verdeelt over je leveranciers",
+      "categorie": "Inkoop & Materiaal"
+    },
+    {
+      "sleutel": "icp-opgave",
+      "naam": "ICP-opgave bij EU-omzet",
+      "omschrijving": "Lever je diensten of goederen aan een zakelijke klant in een ander EU-land, dan hoort naast je btw-aangifte een ICP-opgave: per afnemer, met btw-nummer en bedrag. Taklo bouwt die uit dezelfde administratie op en kan de opgave na jouw controle langs dezelfde weg indienen.",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
+      "sleutel": "sba-belastingberichten",
+      "naam": "Belastingdienst-berichten via SBA",
+      "omschrijving": "Een aangifte is niet klaar zodra hij is verzonden. De Belastingdienst stuurt ontvangstbevestigingen, aanslagen en andere serviceberichten terug. Taklo ontvangt die via SBA en bewaart ze bij het juiste Nederlandse bedrijf en fiscale dossier, zodat opvolging niet in een losse portal of mailbox verdwij",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
+      "sleutel": "jaarrekening-kvk",
+      "naam": "Jaarrekening en KvK-deponering",
+      "omschrijving": "De jaarrekening hoeft geen tweede administratie te worden. Voor Nederlandse micro-bv's bouwt Taklo hem uit hetzelfde grootboek op waarin facturen, inkoop, bank, bedrijfsmiddelen en memoriaal al zijn verwerkt. Na controle kun je de jaarrekening digitaal bij de KvK deponeren.",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
+      "sleutel": "vpb-aangifte",
+      "naam": "VpB-aangifte vanuit je administratie",
+      "omschrijving": "De VpB-aangifte gebruikt dezelfde winst, balans en fiscale aansluitingen als je jaarrekening. Taklo bouwt de aangifte voor je Nederlandse bv vanuit de eigen administratie op, laat de onderdelen controleren en dient de bevestigde versie via de beveiligde overheidsroute in.",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
+      "sleutel": "ib-winstbijlage",
+      "naam": "IB-winstcijfers voor eenmanszaken",
+      "omschrijving": "Zakelijke winstcijfers en balans voor je IB-aangifte",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
+      "sleutel": "kasboek-en-grootboek",
+      "naam": "Kas, grootboek en jaarafsluiting",
+      "omschrijving": "Een echt grootboek met boekstuknummers, niet alleen een factuurlijst",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
+      "sleutel": "xaf-auditfile",
+      "naam": "XAF-auditfile en boekhouder-export",
+      "omschrijving": "Je boekhouder krijgt gewoon zijn auditfile",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
+      "sleutel": "bedrijfsmiddelen-afschrijving",
+      "naam": "Bedrijfsmiddelen en afschrijving",
+      "omschrijving": "Bus, machine of gereedschap: de afschrijving boekt zichzelf",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
+      "sleutel": "whitelabel",
+      "naam": "Whitelabel — je eigen merk",
+      "omschrijving": "Jouw logo, jouw kleuren, jouw adres — met een vrije keuze voor de Taklo-vermelding",
+      "categorie": "CRM & Klanten"
+    },
+    {
+      "sleutel": "bankkoppeling",
+      "naam": "Bankkoppeling",
+      "omschrijving": "Je afschrift komt binnen en legt zichzelf naast je facturen",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
+      "sleutel": "bedrijfscertificering",
+      "naam": "Waaronder werkt je bedrijf",
+      "omschrijving": "Per regeling (BRL 6000-25, BRL 6000-00, BRL 100, K25000) leg je deelgebied of scope, certificaatnummer, certificerende instelling en geldigheid vast; daaruit volgt welke eisen van toepassing zijn en waar een vrijstelling een besluit vraagt. Het deelgebied heeft gevolgen: bij uitsluitend deelgebied 2 geldt de afmeldplicht van artikel 6.1 niet. Daarnaast kan Taklo op het KvK-nummer opzoeken welke erkenningen in het Centraal Register Techniek op het bedrijf staan — met nummer, scope, geldigheid, schorsing en instelling — en die per regel voorstellen om over te nemen.",
+      "categorie": "Planning & Service"
+    },
+    {
+      "sleutel": "klachtenregister",
+      "naam": "Klachtenregister",
+      "omschrijving": "Een klacht komt binnen via een blok op je eigen website (achter de bestaande spamzeef), uit mail, telefoon of het klantportaal, of je legt hem zelf vast. Elke klacht krijgt een nummer uit de bestaande nummerreeks en draagt zijn herkomst. Beoordelen vraagt een expliciete uitspraak gegrond of niet, een onderbouwing en een maatregel tegen herhaling; er is geen afleiding en geen standaardwaarde, dus een onbeoordeelde klacht heet “nog niet beoordeeld” en nooit “niet gegrond”. Vier getallen bovenaan in plaats van één totaal, waarvan het vierde het echte gat is: gegrond zonder maatregel. Een klacht wordt niet verwijderd en koppelingen naar klant, klus of installatie laten los in plaats van de rij mee te nemen. Het register vult het bijbehorende handboekhoofdstuk.",
+      "categorie": "CRM & Klanten"
+    },
+    {
+      "sleutel": "kwaliteitshandboek",
+      "naam": "Kwaliteitshandboek",
+      "omschrijving": "Een handboekindeling per schema (BRL 100, BRL 6000-25) met hoofdstukken die Taklo uit de eigen administratie opbouwt — gekwalificeerd personeel, gekalibreerde instrumenten, koudemiddelen en de procesketen met de aantallen van de afgelopen periode — en hoofdstukken die het bedrijf zelf schrijft, met per hoofdstuk een opdracht wat daar hoort te staan. Vaststellen legt een versie vast; daarna wordt het document niet meer bijgewerkt maar toont het scherm het verschil met de huidige administratie. Het is een hulpmiddel: het bedrijf blijft verantwoordelijk voor inhoud, volledigheid en actualiteit, en een certificerende instelling beoordeelt zelf.",
+      "categorie": "Planning & Service"
+    },
+    {
+      "sleutel": "projectonderhandeling",
+      "naam": "Volgende stap met Evi",
+      "omschrijving": "Actuele klant- en producentenreacties, ontbrekende prijs of levering, mogelijke planningsconflicten en versiegebonden concepten vanuit het project. Een nieuw bericht of gewijzigde voorwaarden blokkeren een oud concept. Een verlopen opvolgdatum kan een herinneringsconcept opleveren na bewezen verzending. Beoordeelde reacties vervangen oude wachtacties; bronnen en eerdere voorstellen blijven bewaard.",
+      "categorie": "Offertes & Werkorders"
+    },
+    {
+      "sleutel": "projectcorrespondentie",
+      "naam": "Van klantbericht naar klus en producent",
+      "omschrijving": "Gedeelde e-mail/WhatsApp-verwerking: exacte dossierkoppeling, bronbijlagen bewaren, aanvraag aan klant en klus koppelen, order-PDF met vrijgegeven tekeningen mailen en producentenreacties controleren. Afwijkende prijzen/leveringen geven een wijzigingsvoorstel, agenda-actie en inzicht in gevolgen voor echte afspraken.",
+      "categorie": "Offertes & Werkorders"
+    },
+    {
+      "sleutel": "projectwijzigingen",
+      "naam": "Wijzigingen, meerkosten en levering",
+      "omschrijving": "Brongebonden mailvoorstellen, reactiehistorie, aanvullende projectofferte, versiegebonden klantakkoord, hercontrole van aftekenstappen en een agenda-actie. Evi leest en beheert hetzelfde dossier na bevestiging.",
+      "categorie": "Offertes & Werkorders"
+    },
+    {
+      "sleutel": "maatwerk-projectopvolging",
+      "naam": "Maatwerkprojecten van aanvraag tot levering",
+      "omschrijving": "Visueel projectoverzicht met vaste projectnavigatie, direct klantdossier en berichten. Project en gesprek delen dezelfde stappen en statussen. Pas een lopend stappenplan aan onder Opvolging; beheer herbruikbare plannen via Instellingen → Maatwerkprojecten → Werkwijzen beheren. Plan een afspraak meteen in de agenda. Hergebruik offertes, werkbonsjablonen, artikelen en inkoop met klant en project vooraf ingevuld. Opvolgdatums gelden tot het einde van de Nederlandse kalenderdag. Technische revisies en producentenbevestigingen volgen de bestaande bronnen. Ook op een gemailde order kun je een telefonische leveranciersbevestiging met bewijs vastleggen. Evi leest het exacte project uit het scherm en herleest gewijzigde stappen. Los klantakkoord vraagt een ontvangen klantreactie op de actuele voorwaarden; offerteakkoord volgt de bestaande offerte.",
+      "categorie": "Offertes & Werkorders"
+    },
+    {
+      "sleutel": "alles-van-taklo",
+      "naam": "Alles van Taklo",
+      "omschrijving": "Een vast overzicht van alle functies, met uitkomstzoeken en voorbeelden van de bestaande schermen.",
+      "categorie": "Dashboard & Navigatie"
+    },
     {
       "sleutel": "ai-medewerker",
       "naam": "AI-medewerker",
@@ -86,6 +395,12 @@
       "sleutel": "offertes-calculaties",
       "naam": "Offertes en calculaties",
       "omschrijving": "Offertes opstellen met materiaal- en urencalculatie, geldig-tot en acceptatieflow.",
+      "categorie": "Offertes & Werkorders"
+    },
+    {
+      "sleutel": "weekafmelding-gasinstallaties",
+      "naam": "Weekafmelding gasverbrandingsinstallaties",
+      "omschrijving": "Taklo stelt per week de set samen die BRL 6000-25 d.d. 10-07-2024 in artikel 6.1a opsomt: datum inbedrijfstelling, toestelindeling (type A, B of C), naam of andere identificatie van de inbedrijfsteller, individueel of collectief, en NAW-gegevens. Afgeleid uit de afgeronde werkbon, de installatie en de rookgasmeting, dus niets wordt overgetypt. Ontbrekende gegevens staan erin als onvolledig, met een directe weg om ze aan te vullen; niets wordt geraden en geen regel valt stil weg. Afleveren doet het bedrijf zelf — download, mail of handmatig gemeld — op de door zijn certificerende instelling aangewezen wijze.",
       "categorie": "Offertes & Werkorders"
     },
     {
@@ -173,6 +488,48 @@
       "categorie": "Planning & Service"
     },
     {
+      "sleutel": "meerdaagse-klus",
+      "naam": "Klussen van meerdere dagen",
+      "omschrijving": "Een klus die 3, 5 of 10 aaneengesloten werkdagen duurt staat als één balk op de planning, in elke week die hij raakt. De berekening volgt de bedrijfswerkdagen en de vrije dagen die je zelf in de bedrijfsagenda vastlegt.",
+      "categorie": "Planning & Service"
+    },
+    {
+      "sleutel": "kwartaalplanning",
+      "naam": "Kwartaalplanning",
+      "omschrijving": "Dertien weken in één beeld: welke ploeg zit wanneer vol, en waar is nog ruimte. Een week met meer dan vijf werkdagen werk valt op.",
+      "categorie": "Planning & Service"
+    },
+    {
+      "sleutel": "montageploegen",
+      "naam": "Vaste ploegen met een regio",
+      "omschrijving": "Monteurs in vaste ploegen, elk met eigen postcodes en werkdagen. Een ploeg op een klus zetten zet ook de monteurs erop.",
+      "categorie": "Planning & Service"
+    },
+    {
+      "sleutel": "verdeelvoorstel-meerdaags",
+      "naam": "Werk verdelen over ploegen",
+      "omschrijving": "Zoekt per ploeg het eerste vrije blok van de juiste lengte en weegt regio, beschikbaarheid, reistijd en werkdruk. Elke regel zegt waarom.",
+      "categorie": "Planning & Service"
+    },
+    {
+      "sleutel": "meerwerk-met-akkoord",
+      "naam": "Meerwerk met akkoord",
+      "omschrijving": "Meerwerk vastleggen met toelichting, foto's en bedrag. Het komt alleen op de factuur nadat de klant of bewoner akkoord heeft gegeven — ter plekke, mondeling vastgelegd, of via een link.",
+      "categorie": "Offertes & Werkorders"
+    },
+    {
+      "sleutel": "restpunt-vervolgklus",
+      "naam": "Restpunt wordt een vervolgklus",
+      "omschrijving": "Een afgekeurd punt op de oplevering wordt met één klik een nieuwe klus die je kunt inplannen, met de weg terug naar de oorspronkelijke opdracht.",
+      "categorie": "Planning & Service"
+    },
+    {
+      "sleutel": "huurmaterieel-op-de-klus",
+      "naam": "Huurmaterieel aan de klus",
+      "omschrijving": "Hoogwerker, steiger, glaslift, container of kraan is gekoppeld aan de klus. Je ziet op de klus wat is gereserveerd en voor welke periode.",
+      "categorie": "Inkoop & Materiaal"
+    },
+    {
       "sleutel": "peppol-e-facturatie",
       "naam": "Peppol e-facturatie",
       "omschrijving": "Verkoopfacturen verzenden over het Peppol-netwerk — de weg waarlangs je een e-factuur in het Europese formaat EN 16931 aflevert bij de overheid of een grootzakelijke klant die erom vraagt. Inkomende e-facturen worden automatisch inkoopfacturen.",
@@ -187,7 +544,7 @@
     {
       "sleutel": "banktransacties-matchen",
       "naam": "Banktransacties matchen",
-      "omschrijving": "Banktransacties (via Ponto/Enable Banking) automatisch matchen aan facturen.",
+      "omschrijving": "Banktransacties (via Ponto/Enable Banking) automatisch matchen aan facturen. Zekere matches boeken de betaling; twijfelgevallen wachten als besluit en pauzeren een betaalherinnering zodat een klant niet onterecht wordt aangemaand.",
       "categorie": "Boekhouden & Facturatie"
     },
     {
@@ -203,9 +560,15 @@
       "categorie": "Boekhouden & Facturatie"
     },
     {
+      "sleutel": "betaaloverzicht",
+      "naam": "Betaaloverzicht",
+      "omschrijving": "Meerdere openstaande facturen van één klant — ook uit een vorig systeem — op één overzicht met één betaallink (Mollie én Stripe); bij betaling gaan ze allemaal op betaald. Geen factuur: geen factuurnummer, geen nieuwe btw.",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
       "sleutel": "rapportages-winst-inzicht",
       "naam": "Rapportages, marge en winst",
-      "omschrijving": "Rapportages over omzet, marge en winst per klus/klant/periode.",
+      "omschrijving": "Bestuurbare cijfers over omzet, marge en winst per klus, klant, periode en ronde, met datakwaliteit, betaalpogingen, verzonden herinneringen en bankafstemming zichtbaar vanuit dezelfde werkstroom.",
       "categorie": "Boekhouden & Facturatie"
     },
     {
@@ -283,7 +646,7 @@
     {
       "sleutel": "klanthistorie-360",
       "naam": "360° klanthistorie",
-      "omschrijving": "Alle contactmomenten, offertes, werkbonnen en facturen van een klant in één tijdlijn.",
+      "omschrijving": "Bekijk de geregistreerde uitvoering en, als je daarvoor toegang hebt, de gekoppelde facturen. Gesprekken en offertes staan op de klantkaart.",
       "categorie": "CRM & Klanten"
     },
     {
@@ -311,13 +674,103 @@
       "categorie": "CRM & Klanten"
     },
     {
+      "sleutel": "spraak-naar-werkbon",
+      "naam": "Spraak-naar-werkbon",
+      "omschrijving": "Met een ingerichte WhatsApp-koppeling spreekt de medewerker een werknotitie in via het stafpad. Evi ontvangt de transcriptie en beschikbare kluscontext; controleer de gekozen werkbon en vastgelegde gegevens.",
+      "categorie": "Monteur & Staf"
+    },
+    {
       "sleutel": "foto-schouw-stafpad",
       "naam": "Foto-schouw op het stafpad",
       "omschrijving": "Monteur appt een foto vanaf de klus; het schouwverslag gaat als context mee naar Evi's stafantwoord.",
       "categorie": "Monteur & Staf"
+    },
+    {
+      "sleutel": "vandaag-nieuw-dashboard",
+      "naam": "Vandaag — je dagoverzicht",
+      "omschrijving": "Je startscherm met je agenda, aandachtspunten en Evi. In Werk plan je klussen, verdeel je het werk en rond je het af.",
+      "categorie": "Dashboard & Navigatie"
+    },
+    {
+      "sleutel": "evi-assistent",
+      "naam": "Evi — de AI-collega in de hele app",
+      "omschrijving": "Eén AI-collega op elk scherm (de balk onderin, zoeken met ⌘K en het AI Command-scherm): vragen beantwoorden, dingen opzoeken en handelingen klaarzetten. Alles richting klanten of geld blijft draft-only — een mens keurt goed.",
+      "categorie": "Telefonie & AI"
+    },
+    {
+      "sleutel": "omroep-bulkbericht",
+      "naam": "Bericht sturen (omroep)",
+      "omschrijving": "Eén bericht naar een selectie klanten tegelijk via app, mail of sms — met sjablonen, verzendvenster en een achtergrondlus voor grote aantallen, zodat ook honderden ontvangers netjes verwerkt worden.",
+      "categorie": "WhatsApp & Berichten"
+    },
+    {
+      "sleutel": "rondes-wijkwerk",
+      "naam": "Rondes en wijkwerk",
+      "omschrijving": "Vaste rondes met adressen en een eigen ritme: beurten klaarzetten, onderweg afvinken met uitzonderingen (zoals niet thuis), en afgeronde beurten gebundeld factureren. Het hart van glazenwassers-, schoonmaak- en onderhoudsbedrijven.",
+      "categorie": "Planning & Service"
+    },
+    {
+      "sleutel": "agenda-koppeling",
+      "naam": "Agenda-stelsel (Nextcloud/CalDAV)",
+      "omschrijving": "Afspraken en planning spiegelen naar een echte agenda, zodat het werk ook gewoon in de telefoon-agenda van het team staat.",
+      "categorie": "Planning & Service"
+    },
+    {
+      "sleutel": "facturatie",
+      "naam": "Facturen maken en versturen",
+      "omschrijving": "Facturen in de eigen huisstijl met nette nummering en btw per regel, verstuurd per mail of Peppol, met QR-betaalstrook, betaallink en automatische herinneringen.",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
+      "sleutel": "btw-icp-bewaking",
+      "naam": "Btw-, ICP- en KOR-bewaking",
+      "omschrijving": "Bewaakt per tijdvak of de btw-aangifte, de ICP-opgaaf en de KOR-grens kloppen met wat er werkelijk gefactureerd is, en trekt aan de bel vóórdat het mis is.",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
+      "sleutel": "bunq-direct",
+      "naam": "bunq: koppelen, betalen en banksync",
+      "omschrijving": "Directe bunq-koppeling: banktransacties automatisch binnenhalen, en de betaalronde als stapel in de bunq-app klaarzetten — betalen zonder bestandsexport, bevestigen doe je zelf in de bank-app.",
+      "categorie": "Boekhouden & Facturatie"
+    },
+    {
+      "sleutel": "pand-intelligentie",
+      "naam": "Adres verkennen en pand-informatie",
+      "omschrijving": "Bouwjaar, oppervlakte en energielabel van het adres verschijnen automatisch op de klantkaart, uit open overheidsbronnen (BAG, EP-online) — context voor offerte en advies zonder iets op te zoeken.",
+      "categorie": "CRM & Klanten"
+    },
+    {
+      "sleutel": "nieuwsbrief",
+      "naam": "Nieuwsbrief",
+      "omschrijving": "Nieuwsbrieven opstellen en versturen naar eigen klanten, in de eigen huisstijl, met aan- en afmelden netjes geregeld.",
+      "categorie": "CRM & Klanten"
+    },
+    {
+      "sleutel": "vraag-aanbod-marktplaats",
+      "naam": "Vraag & Aanbod tussen vakbedrijven",
+      "omschrijving": "Een bord waar Taklo-bedrijven onderling werk, materieel en capaciteit vragen en aanbieden — overcapaciteit wordt omzet, piekwerk vindt handen.",
+      "categorie": "CRM & Klanten"
+    },
+    {
+      "sleutel": "embed-widgets",
+      "naam": "Widgets voor je eigen website",
+      "omschrijving": "Kant-en-klare blokken voor de eigen site: aanvraag-/offerteformulier, reviews, shop, verhuur en WhatsApp-knop — in de eigen huisstijl, geplakt met één stukje code.",
+      "categorie": "CRM & Klanten"
+    },
+    {
+      "sleutel": "voornemens-takenlijst",
+      "naam": "Voornemens — één lijst voor wat nog moet",
+      "omschrijving": "Taken en agendablokken samengevoegd tot één ding: een voornemen, met of zonder moment. Drie groepen — wat nu speelt, wat deze week komt, en wat nog geen moment heeft.",
+      "categorie": "Dashboard & Navigatie"
+    },
+    {
+      "sleutel": "werkdag-werkvlak",
+      "naam": "Werk — één werkvlak per rol",
+      "omschrijving": "Eén plek die per rol laat zien wat je doet, plant en afrondt — rondes, service en projecten in dezelfde bediening, zonder te hoeven weten uit welke module het komt.",
+      "categorie": "Dashboard & Navigatie"
     }
   ],
-  "aantalFunctiesLive": 48,
+  "aantalFunctiesLive": 101,
   "registreerUrl": "https://taklo.nl/registreren",
   "registreerUrlAgent": "https://taklo.nl/registreren?utm_source=ai-agent&utm_medium=mcp&utm_campaign=mcp-koppelpunt",
   "functiesUrl": "https://taklo.nl/functies"
